@@ -1,0 +1,176 @@
+-- ZackSpeedGlitch v1 + KEY SYSTEM (LocalScript)
+-- KEY: zack
+-- Taruh di StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+--------------------------------------------------
+-- KEY SYSTEM
+--------------------------------------------------
+local REQUIRED_KEY = "zack"
+local unlocked = false
+
+local keyGui = Instance.new("ScreenGui")
+keyGui.Name = "ZackKeyGui"
+keyGui.ResetOnSpawn = false
+keyGui.Parent = player:WaitForChild("PlayerGui")
+
+local keyFrame = Instance.new("Frame", keyGui)
+keyFrame.Size = UDim2.new(0,220,0,120)
+keyFrame.Position = UDim2.new(0.4,0,0.35,0)
+keyFrame.BackgroundColor3 = Color3.fromRGB(15,15,15)
+keyFrame.Active = true
+keyFrame.Draggable = true
+Instance.new("UICorner", keyFrame)
+
+local keyTitle = Instance.new("TextLabel", keyFrame)
+keyTitle.Size = UDim2.new(1,0,0,30)
+keyTitle.BackgroundTransparency = 1
+keyTitle.Text = "ENTER KEY"
+keyTitle.Font = Enum.Font.GothamBold
+keyTitle.TextSize = 16
+keyTitle.TextColor3 = Color3.fromRGB(255,105,180)
+
+local keyBox = Instance.new("TextBox", keyFrame)
+keyBox.Size = UDim2.new(0.9,0,0,30)
+keyBox.Position = UDim2.new(0.05,0,0,40)
+keyBox.PlaceholderText = "key here"
+keyBox.Font = Enum.Font.Gotham
+keyBox.TextSize = 14
+keyBox.BackgroundColor3 = Color3.fromRGB(30,30,30)
+keyBox.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", keyBox)
+
+local keyBtn = Instance.new("TextButton", keyFrame)
+keyBtn.Size = UDim2.new(0.9,0,0,30)
+keyBtn.Position = UDim2.new(0.05,0,0,80)
+keyBtn.Text = "UNLOCK"
+keyBtn.Font = Enum.Font.GothamBold
+keyBtn.TextSize = 14
+keyBtn.BackgroundColor3 = Color3.fromRGB(255,105,180)
+keyBtn.TextColor3 = Color3.new(1,1,1)
+Instance.new("UICorner", keyBtn)
+
+--------------------------------------------------
+-- SPEED SCRIPT (HIDDEN SAMPE KEY BENAR)
+--------------------------------------------------
+local function startSpeedScript()
+
+local function getChar()
+	return player.Character or player.CharacterAdded:Wait()
+end
+
+local WALK_SPEED = 16
+local AIR_BOOST_SPEED = 65
+
+local enabled = false
+local currentHumanoid = nil
+local connStateChanged = nil
+local connCharacterAdded = nil
+
+-- UI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "ZackSpeedGlitchGui"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame", screenGui)
+frame.Size = UDim2.new(0, 180, 0, 70)
+frame.Position = UDim2.new(0.02, 0, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(18,18,18)
+frame.BorderColor3 = Color3.fromRGB(255,105,180)
+frame.BorderSizePixel = 2
+frame.Active = true
+frame.Draggable = true
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, -8, 0, 22)
+title.Position = UDim2.new(0, 4, 0, 4)
+title.BackgroundTransparency = 1
+title.Font = Enum.Font.GothamBold
+title.Text = "ZackSpeedGlitch"
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.TextScaled = true
+
+local btn = Instance.new("TextButton", frame)
+btn.Size = UDim2.new(1, -8, 0, 36)
+btn.Position = UDim2.new(0, 4, 0, 30)
+btn.BackgroundColor3 = Color3.fromRGB(30,30,30)
+btn.Font = Enum.Font.Gotham
+btn.TextColor3 = Color3.fromRGB(255,255,255)
+btn.TextScaled = true
+btn.Text = "OFF"
+
+local function setWalkSpeed(hum, speed)
+	if hum and hum.Parent then
+		pcall(function() hum.WalkSpeed = speed end)
+	end
+end
+
+local function onHumanoidStateChanged(hum, oldState, newState)
+	if not enabled then return end
+	if newState == Enum.HumanoidStateType.Jumping
+	or newState == Enum.HumanoidStateType.Freefall then
+		setWalkSpeed(hum, AIR_BOOST_SPEED)
+	else
+		setWalkSpeed(hum, WALK_SPEED)
+	end
+end
+
+local function hookCharacter(char)
+	if connStateChanged then connStateChanged:Disconnect() end
+	local hum = char:WaitForChild("Humanoid")
+	currentHumanoid = hum
+	setWalkSpeed(hum, WALK_SPEED)
+	connStateChanged = hum.StateChanged:Connect(function(o,n)
+		onHumanoidStateChanged(hum,o,n)
+	end)
+end
+
+player.CharacterAdded:Connect(function(c)
+	task.wait(0.2)
+	hookCharacter(c)
+end)
+
+if player.Character then
+	hookCharacter(player.Character)
+end
+
+local function setEnabled(val)
+	enabled = val
+	btn.Text = enabled and "ON" or "OFF"
+	if currentHumanoid then
+		setWalkSpeed(currentHumanoid, WALK_SPEED)
+	end
+end
+
+btn.MouseButton1Click:Connect(function()
+	setEnabled(not enabled)
+end)
+
+UserInputService.InputBegan:Connect(function(input, gp)
+	if gp then return end
+	if input.KeyCode == Enum.KeyCode.G and UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+		setEnabled(not enabled)
+	end
+end)
+
+end -- end speed script
+
+--------------------------------------------------
+-- KEY CHECK
+--------------------------------------------------
+keyBtn.MouseButton1Click:Connect(function()
+	if string.lower(keyBox.Text) == REQUIRED_KEY then
+		unlocked = true
+		keyGui:Destroy()
+		startSpeedScript()
+	else
+		keyBox.Text = ""
+		keyBox.PlaceholderText = "WRONG KEY"
+	end
+end)
